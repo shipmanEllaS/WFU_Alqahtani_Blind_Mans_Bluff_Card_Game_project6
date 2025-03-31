@@ -5,7 +5,7 @@
  *                and the computer's hands after the player has lost three times. The game
  *                lasts for five rounds.
  * @author : Ella Shipman
- * @date : 23 March 2025
+ * @date : 30 March 2025
  *********************************************************************************************/
 
 import java.util.*;
@@ -45,44 +45,32 @@ public class lab6 {
         int wins = 0;
 
         while (rounds <= 5) {
-            //Remove cards from player1 and computer
             System.out.println("ROUND " + rounds);
 
+            //Supply card for the round
             Card playerCard = player1.remove_from_head();
             Card computerCard = computer.remove_from_head();
 
-            //Compare the cards -- find where card is stored in deck index and go from there?
-            int rankCompare = playerCard.getRank().compareTo(computerCard.getRank());
             //Show user their card
             System.out.print("The computer's card is: ");
             computerCard.print_card();
             System.out.println();
 
+            //Compare the cards
+            int rankCompare = playerCard.getRank().compareTo(computerCard.getRank());
+
+            //Prompt for higher/lower
             System.out.println("Is your card higher or lower than your opponent's card?       (0: lower / 1: higher)");
             Scanner scnr = new Scanner(System.in);
             int playerGuess = scnr.nextInt();
+
             while (!(playerGuess == 0 || playerGuess == 1)) {
                 System.out.println("Please enter 0 or 1");
                 playerGuess = scnr.nextInt();
             }
 
-            if (rankCompare > 0) {             //Prompt for higher/lower
-                if (playerGuess == 1) {
-                    System.out.print("Correct!");
-                    wins++;
-                } else {
-                    System.out.print("Incorrect!");
-                    losses++;
-                }
-            } else if (rankCompare < 0) {
-                if (playerGuess == 0) {
-                    System.out.print("Correct!");
-                    wins++;
-                } else {
-                    System.out.print("Incorrect!");
-                    losses++;
-                }
-            } else {            //If same number, prompt for suit
+            //Determining win/loss
+            if (rankCompare == 0) {       //Same rank, prompt for suit of playerCard
                 System.out.print("Card rank is the same! Instead, please guess the suit of your card.      ");
                 System.out.println("(SPADES: 1 / CLUBS: 2 / DIAMONDS: 3 / HEARTS: 4)");
                 playerGuess = scnr.nextInt();
@@ -100,7 +88,24 @@ public class lab6 {
                     System.out.print("Incorrect!");
                     losses++;
                 }
+            } else if (rankCompare > 0) {       //playerCard higher
+                if (playerGuess == 1) {
+                    System.out.print("Correct!");
+                    wins++;
+                } else {
+                    System.out.print("Incorrect!");
+                    losses++;
+                }
+            } else {        //computerCard higher
+                if (playerGuess == 0) {
+                    System.out.print("Correct!");
+                    wins++;
+                } else {
+                    System.out.print("Incorrect!");
+                    losses++;
+                }
             }
+            //Reveal playerCard
             System.out.print("    Your card was ");
             playerCard.print_card();
             System.out.println();
@@ -108,12 +113,13 @@ public class lab6 {
             //Add cards back in after playing the round
             deck.add_at_tail(playerCard);
             deck.add_at_tail(computerCard);
-            deck.shuffle(2);
+            deck.shuffle(52);
 
-            //If player1 loses 3 times, rage_quit()
+            //If player1 loses 3 times, rage quit--re-deal player1 and computer decks
             if (losses == 3) {
                 rage_quit(player1, computer, deck);
             }
+
             rounds++;
             System.out.println();
         }
@@ -133,14 +139,13 @@ public class lab6 {
         //Empty hand into main deck
         while (!player1.isEmpty()) { deck.add_at_tail(player1.remove_from_head()); }
         while (!computer.isEmpty()) { deck.add_at_tail(computer.remove_from_head()); }
-        deck.shuffle(5);
+        deck.shuffle(512);
 
         //Re-deal cards back to the players
         for (int i = 0; i <= 4; i++) {
             player1.add_at_tail(deck.remove_from_head());
             computer.add_at_tail(deck.remove_from_head());
         }
-
         deck.sanity_check();
     }
 

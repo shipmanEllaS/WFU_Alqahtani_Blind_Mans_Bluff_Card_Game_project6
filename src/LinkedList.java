@@ -4,7 +4,7 @@
  *                functions include shuffling the cards, adding/removing cards, printing
  *                individual nodes, checking for an empty list, and a sanity check.
  * @author : Ella Shipman
- * @date : 23 March 2025
+ * @date : 30 March 2025
  *********************************************************************************************/
 
 import java.util.Random;
@@ -30,104 +30,122 @@ public class LinkedList {
         Random rand = new Random();
         for(int i = 0; i < shuffle_count; i++) {
             // pick two random integers
-            int r1 = rand.nextInt(52);
-            int r2 = rand.nextInt(52);
+            int r1 = rand.nextInt(1,size);
+            int r2 = rand.nextInt(1,size);
 
             if (r1 == r2) {
-                r2 += 1;
+                r2 = rand.nextInt(1, size);
             }
             swap(r1,r2); // swap nodes at these indices
         }
     }
 
     /*  --------------------------------------------------------------------------------------
-     *   remove_from_index - removes card at a certain index
+     *   remove_from_index - removes card at a certain index, from 1-deck size (52 max)
      *   int index : the card to be removed
      */
     public Card remove_from_index(int index) {
-        size--;
-        Node prev = head;
-        Node curr = head.next;
+        Card atIndex;
 
-        if (index >= size) {
+        if (index > size) {     //Index out of bounds
             System.out.println("Cannot remove card at index " + index);
             System.exit(1);
         }
+        if (index == 1) {       //Removing head
+            atIndex = head.data;
+            head = head.next;
+            head.prev = null;
+            size--;
+            return atIndex;
+        }
+        if (index == size) {        //Removing tail
+            atIndex = tail.data;
+            tail = tail.prev;
+            tail.next = null;
+            size--;
+            return atIndex;
+        }
 
-        Card atIndex;
-        for (int i = 0; i <= index; i++) {
-            prev = prev.next;
+        Node curr = head;
+        int counter = 1;
+        //Identify node to be removed (curr)
+        while ((counter < index) && (curr != null)) {
             curr = curr.next;
+            counter++;
         }
         atIndex = curr.data;
-        for (int i = index; i <= size; i++) {
-            prev.data = curr.data;
-            prev = prev.next;
+        curr = curr.next;
+
+        //Shift cards up to fill removed card--ends when curr is the tail
+        while (curr.next != null){
+            curr.prev.data = curr.data;
             curr = curr.next;
         }
+
+        //Establish new tail
+        curr.prev.data = curr.data;
+        tail = curr.prev;
+        tail.next = null;
+
+        size--;
         return atIndex;
     }
 
     /*  --------------------------------------------------------------------------------------
-     *   insert_from_index - inserts card at a certain index
+     *   insert_from_index - inserts card at a certain index, from 1-deck size (52 max)
      *   Card x : the card to be inserted
      *   int index : the place to insert the card
      */
     public void insert_at_index(Card x, int index) {
-        size++;
-        Node prev = head;
-        Node after = head.next;
-        Node temp;
-        int place = 0;
-
-        if (index >= size) {
-            System.out.println("Cannot insert Card " + x + " at index " + index);
-        }
-
+        Node curr = head;
+        int counter = 1;
         Node newNode = new Node(x);
 
-        if (index == 0) {       //Insert at the head
+        if (index == 1) {       //Insert at head
             newNode.next = head;
+            head.prev = newNode;
             head = newNode;
-        } else {                //Insert at other places
-            while (place <= index && after != null) {
-                if (place == index) {
-                    prev.next = newNode;
-                    newNode.next = after;
+        } else if (index >= size) {     //Insert at tail
+            //Accounts for case of adding to index (size) in swap() method, where the size of the deck
+            //will temporarily be (size - 2) until cards are inserted back in
+            newNode.next = null;
+            newNode.prev = tail;
+            tail.next = newNode;
+            tail = newNode;
+        } else {        //Insert at other places
+                while (counter <= index) {
+                    if (counter == index) {
+                        newNode.prev = curr.prev;
+                        newNode.next = curr;
+                        curr.prev.next = newNode;
+                        curr.prev = newNode;
+                    }
+                    curr = curr.next;
+                    counter++;
                 }
-                prev = prev.next;
-                after = after.next;
-                place++;
             }
+        size++;
         }
-    }
+
 
     /*  --------------------------------------------------------------------------------------
-     *   swap - swaps the positions of two cards at specific indexes
+     *   swap - swaps the positions of two cards at specific indexes, from 1-deck size (52 max)
      *   int index1 : the first index to swap
      *   int index2 + the second index to swap
-     */    public void swap(int index1, int index2) {
-        Node card1 = new Node();
-        Node card2 = new Node();
-
-        Node curr = head;
-        int place = 0;
-        //Finding card1 and card2
-        while (curr != null) {
-            if (place == index1) {
-                card1 = curr;
-            }
-            if (place == index2) {
-                card2 = curr;
-            }
-            curr = curr.next;
-            place++;
+     */
+    public void swap(int index1, int index2) {
+        if (index1 < index2) {  //Ensures index1 will always be bigger than index2, unless they are the same
+            int temp = index1;
+            index1 = index2;
+            index2 = temp;
         }
 
-        //Swapping
-        Node temp = new Node(card1.data);
-        card1.data = card2.data;
-        card2.data = temp.data;
+        if (index1 != index2) {
+            Card card1 = remove_from_index(index1);     //Remove greater index first to avoid index/null exception
+            Card card2 = remove_from_index(index2);
+            insert_at_index(card1, index2);     //Insert lesser index first to avoid index/null exception
+            insert_at_index(card2, index1);
+        }
     }
 
     /*  --------------------------------------------------------------------------------------
@@ -135,45 +153,50 @@ public class LinkedList {
      *   Card data : the card to be added
      */
     public void add_at_tail(Card data) {
-        size++;
         Node newTail = new Node(data);
-        if (head == null) {     //No head
+        if (isEmpty()) {     //List is empty
             head = newTail;
             tail = newTail;
-        } else if (head != null && head.next == null) {
+        } else if (head.next == null) {     //List only has head
             head.next = newTail;
+            newTail.prev = head;
             tail = newTail;
-            tail.prev = head;
         } else {        //Add to end
             tail.next = newTail;
             newTail.prev = tail;
             tail = newTail;
         }
+        size++;
     }
 
     /*  --------------------------------------------------------------------------------------
-     *   remove_from_head - removes card at the top of the deck
+     *   remove_from_head - removes card at the top (head) of the deck
      */
     public Card remove_from_head() {
-        size--;
-        Node prev = head;
-        Node curr = head.next;
-
         Card atIndex = head.data;
-        if (curr == null) {
+        if (isEmpty()) {
+            System.out.println("Cannot remove a card from an empty list.");
+            System.exit(1);
+        }
+        if (head.next == null) {
             head = null;
+            tail = null;
             return atIndex;
         }
 
+        Node curr = head.next;
+
         while (curr != null) {
-            prev.data = curr.data;
-            if (curr.next == null) {
-                prev.next = null;
-                tail = prev;
+            curr.prev.data = curr.data;
+            if (curr.next == null) { //curr is tail
+                tail = curr.prev;
+                tail.prev = curr.prev.prev;
+                tail.next= null;
             }
-            prev = prev.next;
             curr = curr.next;
         }
+
+        size--;
         return atIndex;
     }
 
@@ -237,9 +260,6 @@ public class LinkedList {
      *   isEmpty - checks if the list is empty
      */
     public boolean isEmpty() {
-        if (head == null) {
-            return true;
-        }
-        return false;
+        return head == null;
     }
 }
